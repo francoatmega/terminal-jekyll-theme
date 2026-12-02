@@ -1,0 +1,68 @@
+name: Build and deploy GitHub Pages
+
+# Reusable workflow: generates the ASCII art headers, builds the site with
+# the GitHub Pages Jekyll build and deploys it. Callers must grant
+# contents: read, pages: write and id-token: write.
+
+on:
+  workflow_call:
+    inputs:
+      theme-repository:
+        description: Repository that holds the theme and the header generator
+        type: string
+        default: francoatmega/terminal-jekyll-theme
+      theme-ref:
+        description: Branch, tag or commit of the theme repository
+        type: string
+        default: main
+      header-width:
+        description: Max columns of the ASCII art before wrapping
+        type: number
+        default: 80
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v6
+
+      - name: Checkout theme
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.theme-repository }}
+          ref: ${{ inputs.theme-ref }}
+          path: .terminal-theme
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate ASCII headers
+        run: |
+          python -m pip install --quiet "pyfiglet==1.0.2"
+          python .terminal-theme/scripts/ascii_headers.py --source . --width ${{ inputs.header-width }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
