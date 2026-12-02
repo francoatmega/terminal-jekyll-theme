@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en-US' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3ecd8">
+  {% seo %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <main class="term">
+    {%- assign header_title = page.title | default: site.title | default: site.github.repository_name -%}
+    {%- assign header_art = site.data.ascii_headers[page.path] -%}
+    {%- assign header_subtitle = page.subtitle | default: page.description | default: site.description -%}
+
+    <header class="term-header">
+      {%- if header_art %}
+      <pre class="ascii" aria-label="{{ header_title | escape }}">{{ header_art | escape }}</pre>
+      {%- else %}
+      <h1 class="ascii-fallback">{{ header_title | escape }}</h1>
+      {%- endif %}
+      {%- if header_subtitle %}
+      <p class="subtitle">{{ header_subtitle | escape }}</p>
+      {%- endif %}
+      <div class="rule rule-double" aria-hidden="true"></div>
+    </header>
+
+    <article class="term-content">
+      {%- assign sections = content | split: '<h2' -%}
+      {%- for section in sections -%}
+        {%- if forloop.first -%}
+          {{ section }}
+          {%- continue -%}
+        {%- endif -%}
+        {%- assign heading = section | split: '</h2>' | first -%}
+        {%- assign body = section | remove_first: heading | remove_first: '</h2>' -%}
+        {%- assign attrs = heading | split: '>' | first -%}
+        {%- assign title_html = heading | remove_first: attrs | remove_first: '>' -%}
+        {%- assign slug = title_html | strip_html | slugify -%}
+        <h2{{ attrs }}><span class="muted">==</span> <span class="section-title">{{ title_html }}</span> <span class="rule rule-fill" aria-hidden="true"></span></h2>
+        <p class="prompt"><span class="prompt-user">guest@francoatmega</span><span class="muted">:~$</span> cat {{ slug }}.txt</p>
+        {{ body }}
+      {%- endfor -%}
+    </article>
+
+    <footer class="term-footer">
+      <div class="rule rule-single" aria-hidden="true"></div>
+      <div class="footer-row">
+        <span>(c) 2009-{{ site.time | date: '%Y' }} francoatmega</span>
+        <span id="visitors" class="visitors" hidden>visitors <span class="counter">0000000</span></span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      if (location.hostname !== 'francoatmega.io') return;
+      var box = document.getElementById('visitors');
+      fetch('/api/stats', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (stats) {
+          if (!stats || !stats.unique || typeof stats.unique.total !== 'number') return;
+          box.querySelector('.counter').textContent = String(stats.unique.total).padStart(7, '0');
+          box.hidden = false;
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>
